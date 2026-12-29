@@ -6,32 +6,33 @@ const dateInput = document.getElementById("date-input");
 const taskList = document.getElementById("task-list");
 const progressText = document.getElementById("progress-text");
 
-let tasks = [];
+// Load previously saved tasks
+let tasks = JSON.parse(localStorage.getItem("studyTasks")) || [];
+
+function saveTasks() {
+    localStorage.setItem("studyTasks", JSON.stringify(tasks));
+}
 
 taskForm.addEventListener("submit", function(event) {
     event.preventDefault();
 
-    const taskName = taskInput.value.trim();
-    const subject = subjectInput.value.trim();
-    const date = dateInput.value;
+    const task = {
+        id: Date.now(),
+        name: taskInput.value.trim(),
+        subject: subjectInput.value.trim(),
+        date: dateInput.value,
+        completed: false
+    };
 
-    if (!taskName || !subject || !date) {
+    if (!task.name || !task.subject || !task.date) {
         alert("Please fill in all fields.");
         return;
     }
 
-    const task = {
-        id: Date.now(),
-        name: taskName,
-        subject: subject,
-        date: date,
-        completed: false
-    };
-
     tasks.push(task);
 
+    saveTasks();
     displayTasks();
-
     taskForm.reset();
 });
 
@@ -41,12 +42,12 @@ function displayTasks() {
     tasks.forEach(function(task) {
         const listItem = document.createElement("li");
 
-        const taskDetails = document.createElement("span");
-        taskDetails.textContent =
+        const details = document.createElement("span");
+        details.textContent =
             task.name + " - " + task.subject + " - " + task.date;
 
         if (task.completed) {
-            taskDetails.style.textDecoration = "line-through";
+            details.style.textDecoration = "line-through";
         }
 
         const completeButton = document.createElement("button");
@@ -54,6 +55,7 @@ function displayTasks() {
 
         completeButton.addEventListener("click", function() {
             task.completed = !task.completed;
+            saveTasks();
             displayTasks();
         });
 
@@ -65,10 +67,11 @@ function displayTasks() {
                 return item.id !== task.id;
             });
 
+            saveTasks();
             displayTasks();
         });
 
-        listItem.appendChild(taskDetails);
+        listItem.appendChild(details);
         listItem.appendChild(completeButton);
         listItem.appendChild(deleteButton);
 
@@ -79,10 +82,13 @@ function displayTasks() {
 }
 
 function updateProgress() {
-    const completedTasks = tasks.filter(function(task) {
+    const completed = tasks.filter(function(task) {
         return task.completed;
     }).length;
 
     progressText.textContent =
-        completedTasks + " of " + tasks.length + " tasks completed";
+        completed + " of " + tasks.length + " tasks completed";
 }
+
+// Display saved tasks when the website opens
+displayTasks();
